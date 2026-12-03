@@ -2,14 +2,6 @@ namespace KrikRemote;
 
 public sealed class MainForm : Form
 {
-    private readonly CheckBox _consent = new()
-    {
-        Text = "I have read the scope below and approve starting this visible local demo.",
-        AutoSize = true,
-        MaximumSize = new Size(560, 0),
-        Location = new Point(24, 150)
-    };
-
     private readonly Label _status = new()
     {
         Text = "Status: not connected",
@@ -18,12 +10,11 @@ public sealed class MainForm : Form
         Font = new Font(SystemFonts.DefaultFont, FontStyle.Bold)
     };
 
-    private readonly Button _start = new()
+    private readonly Button _request = new()
     {
-        Text = "Start local demo",
+        Text = "Request access",
         Location = new Point(24, 235),
-        AutoSize = true,
-        Enabled = false
+        AutoSize = true
     };
 
     private readonly Button _end = new()
@@ -43,7 +34,7 @@ public sealed class MainForm : Form
 
     public MainForm()
     {
-        Text = "KRIK-Remote — Consent Demo";
+        Text = "KRIK-Remote";
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(640, 500);
         Size = new Size(660, 500);
@@ -64,15 +55,14 @@ public sealed class MainForm : Form
         };
         var scope = new Label
         {
-            Text = "Demo scope: show consent, display session status, record local demo events, and allow immediate session termination.",
+            Text = "Press “Request access” to display a standard Windows-style permission question. Nothing starts unless the user chooses Allow.",
             AutoSize = false,
             Size = new Size(560, 45),
-            Location = new Point(24, 110)
+            Location = new Point(24, 125)
         };
 
-        Controls.AddRange([heading, explanation, scope, _consent, _status, _start, _end, _activity]);
-        _consent.CheckedChanged += (_, _) => HandleConsentChanged();
-        _start.Click += (_, _) => StartDemoSession();
+        Controls.AddRange([heading, explanation, scope, _status, _request, _end, _activity]);
+        _request.Click += (_, _) => RequestAccess();
         _end.Click += (_, _) => EndDemoSession("Local demo session ended by user.");
         FormClosing += (_, _) =>
         {
@@ -89,30 +79,45 @@ public sealed class MainForm : Form
         _activity.TopIndex = _activity.Items.Count - 1;
     }
 
-    private void HandleConsentChanged()
+    private void RequestAccess()
     {
-        if (!_consent.Checked)
+        if (_end.Enabled) return;
+
+        var decision = MessageBox.Show(
+            this,
+            "KRIK-Remote запрашивает разрешение на доступ к этому компьютеру.\\n\\n" +
+            "Разрешайте запрос, только если сами ожидаете его. В этой демонстрационной версии удалённое подключение не выполняется.",
+            "KRIK-Remote — запрос доступа",
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Question,
+            MessageBoxDefaultButton.Button2);
+
+        if (decision == DialogResult.Yes)
         {
-            _start.Enabled = false;
-
-            if (_end.Enabled)
-                EndDemoSession("Consent withdrawn; demo session ended immediately.");
-
-            return;
+            AddActivity("User allowed the local demo request.");
+            StartDemoSession();
         }
-
-        _start.Enabled = !_end.Enabled;
+        else
+        {
+            AddActivity("User denied the access request; no session started.");
+            MessageBox.Show(
+                this,
+                "Запрос отклонён. Сеанс не запущен.",
+                "KRIK-Remote",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+        }
     }
 
     private void StartDemoSession()
     {
-        if (!_consent.Checked || _end.Enabled) return;
+        if (_end.Enabled) return;
 
-        _status.Text = "● DEMO SESSION ACTIVE — local UI only";
+        _status.Text = "DEMO SESSION ACTIVE — local UI only";
         _status.ForeColor = Color.DarkGreen;
-        _start.Enabled = false;
+        _request.Enabled = false;
         _end.Enabled = true;
-        AddActivity("Local demo session started with user consent.");
+        AddActivity("Local demo session started with explicit user consent.");
     }
 
     private void EndDemoSession(string reason)
@@ -121,7 +126,7 @@ public sealed class MainForm : Form
 
         _status.Text = "Status: not connected";
         _status.ForeColor = SystemColors.ControlText;
-        _start.Enabled = _consent.Checked;
+        _request.Enabled = true;
         _end.Enabled = false;
         AddActivity(reason);
     }
