@@ -4,17 +4,17 @@ public sealed class MainForm : Form
 {
     private readonly CheckBox _consent = new()
     {
-        Text = "I understand this is a local demo and approve starting a clearly visible demo session.",
+        Text = "I have read the scope below and approve starting this visible local demo.",
         AutoSize = true,
-        MaximumSize = new Size(540, 0),
-        Location = new Point(24, 115)
+        MaximumSize = new Size(560, 0),
+        Location = new Point(24, 150)
     };
 
     private readonly Label _status = new()
     {
         Text = "Status: not connected",
         AutoSize = true,
-        Location = new Point(24, 190),
+        Location = new Point(24, 195),
         Font = new Font(SystemFonts.DefaultFont, FontStyle.Bold)
     };
 
@@ -34,12 +34,19 @@ public sealed class MainForm : Form
         Enabled = false
     };
 
+    private readonly ListBox _activity = new()
+    {
+        Location = new Point(24, 285),
+        Size = new Size(560, 125),
+        HorizontalScrollbar = true
+    };
+
     public MainForm()
     {
         Text = "KRIK-Remote — Consent Demo";
         StartPosition = FormStartPosition.CenterScreen;
-        MinimumSize = new Size(620, 380);
-        Size = new Size(660, 390);
+        MinimumSize = new Size(640, 500);
+        Size = new Size(660, 500);
 
         var heading = new Label
         {
@@ -50,32 +57,57 @@ public sealed class MainForm : Form
         };
         var explanation = new Label
         {
-            Text = "Transparent remote-support prototype. This build does not connect to another computer, capture input, or transfer files.",
+            Text = "Transparent remote-support prototype. This build is local-only: it does not connect to another computer, capture input, run commands, or transfer files.",
             AutoSize = false,
             Size = new Size(560, 55),
             Location = new Point(24, 65)
         };
+        var scope = new Label
+        {
+            Text = "Demo scope: show consent, display session status, record local demo events, and allow immediate session termination.",
+            AutoSize = false,
+            Size = new Size(560, 45),
+            Location = new Point(24, 110)
+        };
 
-        Controls.AddRange([heading, explanation, _consent, _status, _start, _end]);
-        _consent.CheckedChanged += (_, _) => _start.Enabled = _consent.Checked;
+        Controls.AddRange([heading, explanation, scope, _consent, _status, _start, _end, _activity]);
+        _consent.CheckedChanged += (_, _) => _start.Enabled = _consent.Checked && !_end.Enabled;
         _start.Click += (_, _) => StartDemoSession();
         _end.Click += (_, _) => EndDemoSession();
+        FormClosing += (_, _) =>
+        {
+            if (_end.Enabled)
+                AddActivity("Application closed; demo session ended.");
+        };
+
+        AddActivity("Application opened.");
+    }
+
+    private void AddActivity(string message)
+    {
+        _activity.Items.Add($"{DateTime.Now:HH:mm:ss}  {message}");
+        _activity.TopIndex = _activity.Items.Count - 1;
     }
 
     private void StartDemoSession()
     {
-        if (!_consent.Checked) return;
+        if (!_consent.Checked || _end.Enabled) return;
+
         _status.Text = "● DEMO SESSION ACTIVE — local UI only";
         _status.ForeColor = Color.DarkGreen;
         _start.Enabled = false;
         _end.Enabled = true;
+        AddActivity("Local demo session started with user consent.");
     }
 
     private void EndDemoSession()
     {
+        if (!_end.Enabled) return;
+
         _status.Text = "Status: not connected";
         _status.ForeColor = SystemColors.ControlText;
         _start.Enabled = _consent.Checked;
         _end.Enabled = false;
+        AddActivity("Local demo session ended by user.");
     }
 }
