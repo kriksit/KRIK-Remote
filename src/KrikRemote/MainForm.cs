@@ -55,7 +55,7 @@ public sealed class MainForm : Form
         };
         var scope = new Label
         {
-            Text = "Press “Request access” to display a standard Windows-style permission question. Nothing starts unless the user chooses Allow.",
+            Text = "Press “Request access” to display a standard Windows permission question. Nothing starts unless the user chooses Allow.",
             AutoSize = false,
             Size = new Size(560, 45),
             Location = new Point(24, 125)
@@ -85,7 +85,7 @@ public sealed class MainForm : Form
 
         var decision = MessageBox.Show(
             this,
-            "KRIK-Remote запрашивает разрешение на доступ к этому компьютеру.\\n\\n" +
+            "KRIK-Remote запрашивает разрешение на доступ к этому компьютеру.\n\n" +
             "Разрешайте запрос, только если сами ожидаете его. В этой демонстрационной версии удалённое подключение не выполняется.",
             "KRIK-Remote — запрос доступа",
             MessageBoxButtons.YesNo,
