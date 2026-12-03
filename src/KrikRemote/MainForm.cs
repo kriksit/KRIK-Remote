@@ -12,15 +12,15 @@ public sealed class MainForm : Form
 
     private readonly Button _request = new()
     {
-        Text = "Request access",
+        Text = "Request permission",
         Location = new Point(24, 235),
         AutoSize = true
     };
 
     private readonly Button _end = new()
     {
-        Text = "End session",
-        Location = new Point(165, 235),
+        Text = "End demo",
+        Location = new Point(190, 235),
         AutoSize = true,
         Enabled = false
     };
@@ -32,7 +32,7 @@ public sealed class MainForm : Form
         HorizontalScrollbar = true
     };
 
-    public MainForm()
+    public MainForm(bool startDemoSession = false)
     {
         Text = "KRIK-Remote";
         StartPosition = FormStartPosition.CenterScreen;
@@ -55,7 +55,7 @@ public sealed class MainForm : Form
         };
         var scope = new Label
         {
-            Text = "Press “Request access” to display a standard Windows permission question. Nothing starts unless the user chooses Allow.",
+            Text = "The permission dialog appears immediately when you start this app. You can end the local demo at any time.",
             AutoSize = false,
             Size = new Size(560, 45),
             Location = new Point(24, 125)
@@ -71,6 +71,8 @@ public sealed class MainForm : Form
         };
 
         AddActivity("Application opened.");
+        if (startDemoSession)
+            StartDemoSession();
     }
 
     private void AddActivity(string message)
@@ -83,29 +85,15 @@ public sealed class MainForm : Form
     {
         if (_end.Enabled) return;
 
-        var decision = MessageBox.Show(
-            this,
-            "KRIK-Remote запрашивает разрешение на доступ к этому компьютеру.\n\n" +
-            "Разрешайте запрос, только если сами ожидаете его. В этой демонстрационной версии удалённое подключение не выполняется.",
-            "KRIK-Remote — запрос доступа",
-            MessageBoxButtons.YesNo,
-            MessageBoxIcon.Question,
-            MessageBoxDefaultButton.Button2);
-
-        if (decision == DialogResult.Yes)
+        using var consent = new ConsentDialog();
+        if (consent.ShowDialog(this) == DialogResult.OK)
         {
             AddActivity("User allowed the local demo request.");
             StartDemoSession();
         }
         else
         {
-            AddActivity("User denied the access request; no session started.");
-            MessageBox.Show(
-                this,
-                "Запрос отклонён. Сеанс не запущен.",
-                "KRIK-Remote",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information);
+            AddActivity("User denied the request; no session started.");
         }
     }
 
