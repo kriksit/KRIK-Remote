@@ -71,13 +71,13 @@ public sealed class MainForm : Form
         };
 
         Controls.AddRange([heading, explanation, scope, _consent, _status, _start, _end, _activity]);
-        _consent.CheckedChanged += (_, _) => _start.Enabled = _consent.Checked && !_end.Enabled;
+        _consent.CheckedChanged += (_, _) => HandleConsentChanged();
         _start.Click += (_, _) => StartDemoSession();
-        _end.Click += (_, _) => EndDemoSession();
+        _end.Click += (_, _) => EndDemoSession("Local demo session ended by user.");
         FormClosing += (_, _) =>
         {
             if (_end.Enabled)
-                AddActivity("Application closed; demo session ended.");
+                EndDemoSession("Application closed; demo session ended.");
         };
 
         AddActivity("Application opened.");
@@ -87,6 +87,21 @@ public sealed class MainForm : Form
     {
         _activity.Items.Add($"{DateTime.Now:HH:mm:ss}  {message}");
         _activity.TopIndex = _activity.Items.Count - 1;
+    }
+
+    private void HandleConsentChanged()
+    {
+        if (!_consent.Checked)
+        {
+            _start.Enabled = false;
+
+            if (_end.Enabled)
+                EndDemoSession("Consent withdrawn; demo session ended immediately.");
+
+            return;
+        }
+
+        _start.Enabled = !_end.Enabled;
     }
 
     private void StartDemoSession()
@@ -100,7 +115,7 @@ public sealed class MainForm : Form
         AddActivity("Local demo session started with user consent.");
     }
 
-    private void EndDemoSession()
+    private void EndDemoSession(string reason)
     {
         if (!_end.Enabled) return;
 
@@ -108,6 +123,6 @@ public sealed class MainForm : Form
         _status.ForeColor = SystemColors.ControlText;
         _start.Enabled = _consent.Checked;
         _end.Enabled = false;
-        AddActivity("Local demo session ended by user.");
+        AddActivity(reason);
     }
 }
